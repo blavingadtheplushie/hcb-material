@@ -145,7 +145,9 @@ class BalanceWidget : GlanceAppWidget() {
                     Spacer(GlanceModifier.height(6.dp))
                     Text(amount, style = TextStyle(color = c.onSurface, fontSize = 30.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                     Spacer(GlanceModifier.defaultWeight())
-                    val rows = s.txs.take(when { size.height >= 240.dp -> 5; size.height >= 170.dp -> 3; else -> 1 })
+                    // fit as many rows as the height actually allows (row ~38dp + 4dp gap), never overflow
+                    val maxRows = (((size.height - 14.dp * 2 - 36.dp - 6.dp - 36.dp - 4.dp) / 42.dp).toInt()).coerceAtLeast(1)
+                    val rows = s.txs.take(maxRows)
                     if (rows.isEmpty() && s.signedIn) {
                         Text("No transactions yet", style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp), maxLines = 1)
                     }
