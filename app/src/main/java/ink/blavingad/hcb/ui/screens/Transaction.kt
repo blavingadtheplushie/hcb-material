@@ -115,6 +115,8 @@ fun TransactionScreen(org: String, id: String, mode: String? = null) {
     val suggestions = rememberLoadable("memo", id, renaming != null) { if (renaming != null) c.api.memoSuggestions(org, id) else emptyList() }
     var comment by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    val me = rememberLoadable("user") { c.api.user() }
+    var editing by remember { mutableStateOf<ink.blavingad.hcb.data.Comment?>(null) }
 
     val upload = rememberReceiptUploader(id) { scope.launch { receipts.load(); tx.load() } }
     var autoDone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -196,7 +198,10 @@ fun TransactionScreen(org: String, id: String, mode: String? = null) {
                     ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         leadingContent = { Avatar(k.user?.avatar, k.user?.name ?: "?") },
                         overlineContent = { Text(listOfNotNull(k.user?.name, prettyDateTime(k.created_at)).joinToString(" · ")) },
-                        headlineContent = { Text(k.content) })
+                        headlineContent = { Text(k.content) },
+                        trailingContent = if (k.user?.id != null && k.user.id == me.data?.id) ({
+                            IconButton({ editing = k }) { Icon(Icons.Outlined.Edit, "Edit comment") }
+                        }) else null)
                 }
             }
             item {
@@ -215,6 +220,19 @@ fun TransactionScreen(org: String, id: String, mode: String? = null) {
         }
     }
 
+    editing?.let { k ->
+        var value by remember(k.id) { mutableStateOf(k.content) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text("Edit comment") },
+            text = { OutlinedTextField(value, { value = it }, modifier = Modifier.fillMaxWidth(), minLines = 2) },
+            confirmButton = { Button({
+                val m = value.trim(); editing = null
+                scope.launch { runCatching { c.api.editComment(k.id, m) }.onSuccess { comments.load() }.onFailure { snack(it.message ?: "Couldn't edit comment") } }
+            }, enabled = value.isNotBlank(), shapes = ButtonDefaults.shapes()) { Text("Save") } },
+            dismissButton = { TextButton({ editing = null }) { Text("Cancel") } },
+        )
+    }
     if (tagging && t != null) ink.blavingad.hcb.ui.TagSheet(org, t, { tagging = false }) { nt -> tagging = false; tx.data = nt.copy(organization = nt.organization ?: t.organization); scope.launch { tx.load() } }
     renaming?.let { value ->
         AlertDialog(

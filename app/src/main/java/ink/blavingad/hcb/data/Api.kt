@@ -114,6 +114,11 @@ class Api(private val http: OkHttpClient, private val auth: Auth, val json: Json
             .addFormDataPart("content", content).addFormDataPart("transaction_id", txId).build()
         return send("comments", "POST", Comment.serializer(), body)
     }
+    suspend fun editComment(id: String, content: String): Comment {
+        val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("content", content).build()
+        return send("comments/$id", "PATCH", Comment.serializer(), body)
+    }
 }
 
 /** POST /cards — virtual, or physical (HCB only ships to the US). */
