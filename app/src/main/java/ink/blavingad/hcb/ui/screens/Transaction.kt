@@ -117,6 +117,7 @@ fun TransactionScreen(org: String, id: String, mode: String? = null) {
     var busy by remember { mutableStateOf(false) }
     val me = rememberLoadable("user") { c.api.user() }
     var editing by remember { mutableStateOf<ink.blavingad.hcb.data.Comment?>(null) }
+    var deletingComment by remember { mutableStateOf<ink.blavingad.hcb.data.Comment?>(null) }
 
     val upload = rememberReceiptUploader(id) { scope.launch { receipts.load(); tx.load() } }
     var autoDone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -200,7 +201,10 @@ fun TransactionScreen(org: String, id: String, mode: String? = null) {
                         overlineContent = { Text(listOfNotNull(k.user?.name, prettyDateTime(k.created_at)).joinToString(" · ")) },
                         headlineContent = { Text(k.content) },
                         trailingContent = if (k.user?.id != null && k.user.id == me.data?.id) ({
-                            IconButton({ editing = k }) { Icon(Icons.Outlined.Edit, "Edit comment") }
+                            Row {
+                                IconButton({ editing = k }) { Icon(Icons.Outlined.Edit, "Edit comment") }
+                                IconButton({ deletingComment = k }) { Icon(Icons.Outlined.Delete, "Delete comment") }
+                            }
                         }) else null)
                 }
             }
@@ -231,6 +235,23 @@ fun TransactionScreen(org: String, id: String, mode: String? = null) {
                 scope.launch { runCatching { c.api.editComment(k.id, m) }.onSuccess { comments.load() }.onFailure { snack(it.message ?: "Couldn't edit comment") } }
             }, enabled = value.isNotBlank(), shapes = ButtonDefaults.shapes()) { Text("Save") } },
             dismissButton = { TextButton({ editing = null }) { Text("Cancel") } },
+        )
+    }
+    deletingComment?.let { k ->
+        AlertDialog(
+            onDismissRequest = { deletingComment = null },
+            icon = { Icon(Icons.Outlined.Delete, null) },
+            title = { Text("Delete this comment?") },
+            text = { Text(k.content) },
+            confirmButton = { TextButton({
+                deletingComment = null
+                scope.launch {
+                    runCatching { c.api.deleteComment(k.id) }
+                        .onSuccess { snack("Comment deleted"); comments.load() }
+                        .onFailure { snack(it.message ?: "Couldn't delete comment") }
+                }
+            }, shapes = ButtonDefaults.shapes()) { Text("Delete") } },
+            dismissButton = { TextButton({ deletingComment = null }) { Text("Cancel") } },
         )
     }
     if (tagging && t != null) ink.blavingad.hcb.ui.TagSheet(org, t, { tagging = false }) { nt -> tagging = false; tx.data = nt.copy(organization = nt.organization ?: t.organization); scope.launch { tx.load() } }

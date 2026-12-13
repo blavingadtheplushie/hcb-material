@@ -119,6 +119,7 @@ class Api(private val http: OkHttpClient, private val auth: Auth, val json: Json
             .addFormDataPart("content", content).build()
         return send("comments/$id", "PATCH", Comment.serializer(), body)
     }
+    suspend fun deleteComment(id: String) { raw("comments/$id", "DELETE") }
 }
 
 /** POST /cards — virtual, or physical (HCB only ships to the US). */
