@@ -13,11 +13,19 @@ data class Organization(
     val id: String = "", val name: String = "", val slug: String = "", val icon: String? = null,
     val country: String? = null, val playground_mode: Boolean? = null, val transparent: Boolean? = null,
     val financially_frozen: Boolean? = null, val balance_cents: Long? = null, val fee_balance_cents: Long? = null,
-    val users: List<OrgUser>? = null,
+    val users: List<OrgUser>? = null, val payments_enabled: Boolean? = null,
 )
 
 @Serializable
 data class OrgUser(val id: String = "", val name: String = "", val email: String? = null, val avatar: String? = null, val role: String? = null, val joined_at: String? = null)
+
+/** EventPolicy#manage_payments?: org managers, or HCB admins with write access. */
+fun Organization.canManagePayments(user: User?): Boolean =
+    user != null && (user.admin == true || users.orEmpty().any { it.id == user.id && it.role == "manager" })
+
+/** PaymentPolicy#show_in_v4?: any org reader; HCB staff with the matching token scope. */
+fun Organization.canReadPayments(user: User?): Boolean =
+    user != null && users.orEmpty().any { it.id == user.id }
 
 @Serializable
 data class Card(

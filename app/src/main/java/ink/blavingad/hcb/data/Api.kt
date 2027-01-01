@@ -54,7 +54,7 @@ class Api(private val http: OkHttpClient, private val auth: Auth, val json: Json
     // ---- endpoints (HCB v4) ----
     suspend fun user() = get("user", User.serializer())
     suspend fun organizations() = get("user/organizations", ListSerializer(Organization.serializer()))
-    suspend fun organization(id: String) = get("organizations/$id?expand=balance_cents,users", Organization.serializer())
+    suspend fun organization(id: String) = get("organizations/$id?expand=balance_cents,users,payments_enabled", Organization.serializer())
     suspend fun orgBalance(id: String) = get("organizations/$id?expand=balance_cents", Organization.serializer())
     suspend fun invitations() = get("user/invitations", ListSerializer(Invitation.serializer()))
     suspend fun invitation(id: String) = get("user/invitations/$id?expand=organization,sender", Invitation.serializer())

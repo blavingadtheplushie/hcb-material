@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.RequestQuote
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,22 +45,29 @@ private fun cents(m: Map<String, String>) = parseCents(m["amount"] ?: "") ?: err
 
 /** Row of money actions under the balance hero + their sheets. */
 @Composable
-fun MoneyActions(orgId: String, orgName: String, onMoved: () -> Unit) {
+fun MoneyActions(orgId: String, orgName: String, paymentsEnabled: Boolean = false, canManagePayments: Boolean = false, canCreateRawTransfers: Boolean = true, onMoved: () -> Unit = {}) {
     val c = LocalContext.current.container
     val nav = LocalNav.current
     var open by rememberSaveable { mutableStateOf<Sheet?>(null) }
-    val items = listOf(
-        Triple("Transfer", Icons.Outlined.SwapHoriz, Sheet.Transfer),
-        Triple("ACH", Icons.Outlined.AccountBalance, Sheet.Ach),
-        Triple("Check", Icons.Outlined.Mail, Sheet.Check),
-        Triple("Wire", Icons.Outlined.Public, Sheet.Wire),
-        Triple("Deposit", Icons.Outlined.PhotoCamera, Sheet.Deposit),
-        Triple("Invoice", Icons.Outlined.RequestQuote, Sheet.Invoice),
-    )
+    var paying by rememberSaveable { mutableStateOf(false) }
+    val items = buildList {
+        add(Triple("Transfer", Icons.Outlined.SwapHoriz, Sheet.Transfer))
+        // #16931: on payments-enabled orgs, only HCB admins can still create raw transfers.
+        if (!paymentsEnabled || canCreateRawTransfers) {
+            add(Triple("ACH", Icons.Outlined.AccountBalance, Sheet.Ach))
+            add(Triple("Check", Icons.Outlined.Mail, Sheet.Check))
+            add(Triple("Wire", Icons.Outlined.Public, Sheet.Wire))
+        }
+        add(Triple("Deposit", Icons.Outlined.PhotoCamera, Sheet.Deposit))
+        add(Triple("Invoice", Icons.Outlined.RequestQuote, Sheet.Invoice))
+    }
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (paymentsEnabled && canManagePayments) Chip("Pay", Icons.Outlined.Payments) { paying = true }
         items.forEach { (l, i, s) -> Chip(l, i) { open = s } }
+        if (paymentsEnabled) Chip("Payments", Icons.Outlined.Payments) { nav.navigate("payments/$orgId") }
         Chip("History", Icons.Outlined.History) { nav.navigate("money/$orgId") }
     }
+    if (paying) PaymentSheet(orgId, orgName, canManagePayments, { paying = false }, onDone = { onMoved() })
     val close = { open = null }
     val sub = "from $orgName"
     val note = "Over \$500 has to be sent from the HCB website (sudo mode)."

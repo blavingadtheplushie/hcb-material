@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ink.blavingad.hcb.container
 import ink.blavingad.hcb.data.Transaction
 import ink.blavingad.hcb.data.balanceByDate
+import ink.blavingad.hcb.data.canManagePayments
 import ink.blavingad.hcb.ui.skeletonRows
 import ink.blavingad.hcb.ui.SkeletonRow
 import ink.blavingad.hcb.ui.cardsSkeleton
@@ -170,7 +171,10 @@ fun OrgScreen(id: String) {
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = ListBottom) {
                 item {
                     BalanceHero(if (hide) null else o.balance_cents, o.fee_balance_cents, history.data?.series().orEmpty())
-                    MoneyActions(o.id, o.name, onMoved = { scope.launch { org.load(); txs.refresh() } })
+                    MoneyActions(o.id, o.name, o.payments_enabled == true,
+                        o.canManagePayments(me.data) && o.financially_frozen != true,
+                        canCreateRawTransfers = me.data?.admin == true || canInvite && o.payments_enabled != true,
+                        onMoved = { scope.launch { org.load(); txs.refresh() } })
                     desc.data?.takeIf { it.isNotBlank() }?.let { msg ->
                         ink.blavingad.hcb.ui.Markdown(msg, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { url -> if (ink.blavingad.hcb.ui.isHcbLink(android.net.Uri.parse(url))) c.deepLink.value = url else ctx.openUrl(url) }
                     }
